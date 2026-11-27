@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nest Hub Tablet</string>
+    <string name="tab_your_day">O teu dia</string>
+    <string name="tab_home">Casa</string>
+    <string name="tab_media">Multimédia</string>
+    <string name="tab_alarms">Relógio</string>
+    <string name="ambient_mode">Modo Ambiente</string>
+    <string name="night_mode">Modo Noite</string>
+    <string name="settings">Definições</string>
+    <string name="weather">Meteorologia</string>
+    <string name="calendar">Calendário</string>
+    <string name="smart_home">Casa</string>
+    <string name="home_source">Fonte da casa</string>
+    <string name="alarms_timers">Alarmes e Temporizadores</string>
+    <string name="now_playing">A reproduzir</string>
+    <string name="no_media">Nenhuma reprodução ativa</string>
+    <string name="grant_calendar">Permitir acesso ao calendário</string>
+    <string name="no_events">Sem eventos próximos</string>
+    <string name="grant_notification_access">Ativar acesso a notificações para controlos multimédia</string>
+</resources>

@@ -1,0 +1,1 @@
+# Nest Hub Tablet — regras ProGuard (vazio na v1 debug)

@@ -1,0 +1,5 @@
+# Copia para local.properties (não commitar). Só para desenvolvimento local.
+sdk.dir=/caminho/para/Android/sdk
+
+# Opcional: URL de desenvolvimento do Home Assistant (a app pede token nas Definições).
+# nesthub.ha.base.url=http://192.168.1.10:8123
