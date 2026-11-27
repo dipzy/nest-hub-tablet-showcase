@@ -7,6 +7,18 @@ LED e tomadas** (ligar/desligar e brilho).
 Tudo é gratuito. Para uso pessoal (até 100 utilizadores de teste) não é preciso registar a app na
 Google Home Developer Console.
 
+## SDK no PC (obrigatório para compilar com Google Home)
+
+O SDK **17.x** não está no Maven público. Descarrega o ZIP no portal Home APIs (com sessão Google) e corre:
+
+```bash
+chmod +x scripts/install-google-home-sdk.sh
+./scripts/install-google-home-sdk.sh ~/Downloads/home.android.sdk_GHP_1_7_1.zip
+./gradlew assembleRelease
+```
+
+Sem o SDK, o GitHub Actions / CI gera um APK igual (v1.1.0) em que **Demo** e **Home Assistant** funcionam; o botão «Ligar à Google Home» pede para compilar com o SDK no teu PC.
+
 ## Requisitos
 
 - Tablet com **Android 10 ou superior**, com sessão iniciada na conta Google da casa.

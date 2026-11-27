@@ -1,9 +1,15 @@
+import java.io.File
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+
+val homeSdkAar =
+    rootProject.file("third_party/home-sdk-maven/com/google/android/gms/play-services-home/17.1.0/play-services-home-17.1.0.aar")
+val googleHomeSdkPresent = homeSdkAar.isFile
 
 android {
     namespace = "pt.nesthub.tablet"
@@ -51,6 +57,19 @@ android {
                 )
         }
     }
+
+    sourceSets {
+        named("main") {
+            java.setSrcDirs(
+                listOf("src/main/java") +
+                    if (googleHomeSdkPresent) {
+                        listOf("src/googleHome/java")
+                    } else {
+                        listOf("src/homeStub/java")
+                    },
+            )
+        }
+    }
 }
 
 kotlin {
@@ -89,9 +108,11 @@ dependencies {
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("com.hivemq:hivemq-mqtt-client:1.3.3")
 
-    // Google Home APIs (Android): dispositivos da casa Google Home, sem servidor próprio.
-    implementation("com.google.android.gms:play-services-home:17.1.0")
-    implementation("com.google.android.gms:play-services-home-types:17.1.0")
+    // Google Home APIs 17.x — só se third_party/home-sdk-maven tiver o ZIP instalado (ver docs/GOOGLE_HOME.md).
+    if (googleHomeSdkPresent) {
+        implementation("com.google.android.gms:play-services-home:17.1.0")
+        implementation("com.google.android.gms:play-services-home-types:17.1.0")
+    }
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
