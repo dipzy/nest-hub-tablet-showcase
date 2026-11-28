@@ -20,6 +20,7 @@ import pt.nesthub.tablet.domain.model.DeviceType
 import pt.nesthub.tablet.domain.model.HomeBackend
 import pt.nesthub.tablet.domain.model.HomeConnectionState
 import pt.nesthub.tablet.domain.model.HomeScene
+import pt.nesthub.tablet.domain.model.LightColor
 import pt.nesthub.tablet.domain.model.SmartDevice
 import pt.nesthub.tablet.domain.ports.HomeAutomationPort
 import pt.nesthub.tablet.domain.scene.BuiltInScenes
@@ -34,6 +35,7 @@ interface SmartHomeRepository {
     suspend fun refresh()
     suspend fun setPower(id: String, on: Boolean)
     suspend fun setBrightness(id: String, brightness: Int)
+    suspend fun setColor(id: String, color: LightColor)
     suspend fun setTargetTemp(id: String, tempC: Float)
     suspend fun setCoverPosition(id: String, position: Int)
     suspend fun openCover(id: String)
@@ -141,6 +143,7 @@ class RoutedSmartHomeRepository(
 
     override suspend fun setPower(id: String, on: Boolean) = active.setPower(id, on)
   override suspend fun setBrightness(id: String, brightness: Int) = active.setBrightness(id, brightness)
+  override suspend fun setColor(id: String, color: LightColor) = active.setColor(id, color)
   override suspend fun setTargetTemp(id: String, tempC: Float) = active.setTargetTemp(id, tempC)
   override suspend fun setCoverPosition(id: String, position: Int) = active.setCoverPosition(id, position)
   override suspend fun openCover(id: String) = active.openCover(id)

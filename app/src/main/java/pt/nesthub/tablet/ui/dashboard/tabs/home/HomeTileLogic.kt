@@ -1,10 +1,14 @@
 package pt.nesthub.tablet.ui.dashboard.tabs.home
 
 import pt.nesthub.tablet.domain.model.DeviceType
+import pt.nesthub.tablet.domain.model.LightColor
 import pt.nesthub.tablet.domain.model.SmartDevice
 
 /** Ícone a usar num cartão da aba Casa. */
 enum class TileKind { LIGHT, LED, OUTLET }
+
+/** Uma das cores rápidas do cartão de uma luz RGB. */
+data class ColorChoice(val name: String, val color: LightColor)
 
 /** Contas e textos da aba Casa, sem Compose, para serem testados. */
 object HomeTileLogic {
@@ -48,4 +52,43 @@ object HomeTileLogic {
 
     fun onesToSwitchOff(devices: List<SmartDevice>): List<SmartDevice> =
         devices.filter { isToggleable(it) && it.isOn }
+
+    /** Cores rápidas para fitas LED e lâmpadas de cor. */
+    val palette: List<ColorChoice> =
+        listOf(
+            ColorChoice("Branco quente", LightColor(35, 30)),
+            ColorChoice("Branco", LightColor(0, 0)),
+            ColorChoice("Vermelho", LightColor(0, 100)),
+            ColorChoice("Laranja", LightColor(25, 100)),
+            ColorChoice("Amarelo", LightColor(50, 100)),
+            ColorChoice("Verde", LightColor(120, 100)),
+            ColorChoice("Ciano", LightColor(185, 100)),
+            ColorChoice("Azul", LightColor(230, 100)),
+            ColorChoice("Roxo", LightColor(275, 100)),
+            ColorChoice("Rosa", LightColor(320, 100)),
+        )
+
+    /** A paleta só aparece numa luz de cor que esteja ligada. */
+    fun showsPalette(device: SmartDevice): Boolean =
+        device.type == DeviceType.LIGHT && device.supportsColor && device.isOn
+
+    /**
+     * Cor da paleta que corresponde à cor atual (para a marcar), ou nula se a luz estiver
+     * numa cor que não é da paleta. A conversão para o Matter arredonda, daí a margem.
+     */
+    fun selectedChoice(color: LightColor?): ColorChoice? {
+        if (color == null) return null
+        return palette.firstOrNull { choice ->
+            val target = choice.color
+            val saturationClose = kotlin.math.abs(target.saturation - color.saturation) <= 10
+            // Sem saturação (branco) a tonalidade não conta.
+            val hueClose = target.saturation == 0 || hueDistance(target.hue, color.hue) <= 8
+            saturationClose && hueClose
+        }
+    }
+
+    private fun hueDistance(a: Int, b: Int): Int {
+        val d = kotlin.math.abs(a - b) % 360
+        return if (d > 180) 360 - d else d
+    }
 }

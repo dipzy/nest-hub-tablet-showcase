@@ -1,6 +1,6 @@
 # Nest Hub Tablet
 
-> Versão pública do projeto (novembro de 2026). O desenvolvimento continua num repositório privado.
+> Versão pública do projeto (v2.1.0, novembro de 2026). O desenvolvimento continua num repositório privado.
 
 Painel Android (Kotlin + Jetpack Compose) para tablet na parede: hora, tempo, agenda, modo ambiente e **casa inteligente** — em **pt-PT**.
 
@@ -11,7 +11,7 @@ Painel Android (Kotlin + Jetpack Compose) para tablet na parede: hora, tempo, ag
 | Sistema | Papel |
 |---------|--------|
 | **Home Assistant** | Ponte principal: REST `/api/` + WebSocket `/api/websocket` (documentação oficial). |
-| **Google Home** | Ligação direta com as Home APIs da Google (Android): luzes, fitas LED e tomadas, sem servidor. Configuração em [docs/GOOGLE_HOME.md](docs/GOOGLE_HOME.md). |
+| **Google Home** | Ligação direta com as Home APIs da Google (Android): ligar/desligar, brilho e **cor** de luzes, fitas LED e tomadas, sem servidor. Configuração em [docs/GOOGLE_HOME.md](docs/GOOGLE_HOME.md). |
 | **Modo demo** | Dispositivos falsos; mesmo UI sem HA. |
 
 > **Google Home:** precisa de um projeto gratuito no Google Cloud (ecrã de consentimento OAuth + o teu email como utilizador de teste + SHA-1 do PC onde geras o APK). Passo a passo em [docs/GOOGLE_HOME.md](docs/GOOGLE_HOME.md). Requer **Android 10+**.
@@ -73,6 +73,16 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Depois define **Nest Hub Tablet** como app da página inicial (botão Home → *Sempre*).
 
+## Diagnóstico: crash ao arrancar com a SDK da Google Home
+
+Com a SDK Google Home 17.12, a app compilava sem erros mas fechava logo ao abrir no tablet.
+
+1. **Reproduzir sem o tablet:** corri o APK num Pixel 5 virtual no **Firebase Test Lab** (teste Robo). Falhou ao fim de 22 s.
+2. **Ler o erro:** `NoSuchMethodError: Mutex.unlock$default`, numa tarefa em segundo plano da SDK (`play-services-home@17.12.0`).
+3. **Causa:** a SDK foi compilada contra uma versão das `kotlinx-coroutines` feita com Kotlin 2.2, em que esse método passou a estar na própria interface `Mutex`. O projeto tinha a 1.9.0, que não tem esse método.
+4. **Correção:** `kotlinx-coroutines` 1.11.0 (feita com Kotlin 2.2.20). Confirmei a versão dentro do APK (`META-INF/kotlinx_coroutines_core.version`).
+5. **Verificação:** novo teste no Test Lab num telemóvel e num tablet virtuais, com vários minutos de navegação sem falhas.
+
 ## Screenshots
 
 Em breve.
@@ -83,7 +93,8 @@ Em breve.
 - `HaStateMapperTest` — mapeamento de entidades HA.
 - `Zigbee2MqttParserTest` — tópicos MQTT/Zigbee2MQTT.
 - `GoogleHomeMappingTest` — conversão de brilho e tipos de dispositivo da Google Home.
-- `HomeTileLogicTest` — cartões, resumo e filtro por divisão da aba Casa.
+- `HomeTileLogicTest` — cartões, resumo, filtro por divisão e paleta de cores da aba Casa.
+- `GoogleHomeMappingTest` cobre também a conversão de cor (graus/percentagem ↔ Matter 0–254).
 
 ## Como foi construído
 

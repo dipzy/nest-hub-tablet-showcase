@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import pt.nesthub.tablet.domain.model.DeviceType
 import pt.nesthub.tablet.domain.model.HomeConnectionState
+import pt.nesthub.tablet.domain.model.LightColor
 import pt.nesthub.tablet.domain.model.SmartDevice
 import pt.nesthub.tablet.domain.ports.HomeAutomationPort
 
@@ -34,6 +35,13 @@ class DemoHomeAutomationAdapter : HomeAutomationPort {
         _devices.value =
             _devices.value.map {
                 if (it.id == entityId) it.copy(brightness = brightness.coerceIn(0, 100), isOn = brightness > 0) else it
+            }
+    }
+
+    override suspend fun setColor(entityId: String, color: LightColor) {
+        _devices.value =
+            _devices.value.map {
+                if (it.id == entityId && it.supportsColor) it.copy(color = color, isOn = true) else it
             }
     }
 
@@ -71,11 +79,17 @@ class DemoHomeAutomationAdapter : HomeAutomationPort {
         fun demoDevicesList(): List<SmartDevice> =
             listOf(
                 SmartDevice("light_sala", "Sala", "Candeeiro da sala", DeviceType.LIGHT, true, 70, null),
-                SmartDevice("led_tv", "Sala", "LEDs da TV", DeviceType.LIGHT, false, 80, null),
+                SmartDevice(
+                    "led_tv", "Sala", "LEDs da TV", DeviceType.LIGHT, false, 80, null,
+                    color = LightColor(230, 100), supportsColor = true,
+                ),
                 SmartDevice("outlet_tv", "Sala", "Tomada da TV", DeviceType.OUTLET, true, null, null),
                 SmartDevice("thermo_sala", "Sala", "Termóstato", DeviceType.THERMOSTAT, true, null, 21f),
                 SmartDevice("light_quarto", "Quarto", "Luz do teto", DeviceType.LIGHT, false, 40, null),
-                SmartDevice("led_quarto", "Quarto", "Fita LED da cama", DeviceType.LIGHT, true, 60, null),
+                SmartDevice(
+                    "led_quarto", "Quarto", "Fita LED da cama", DeviceType.LIGHT, true, 60, null,
+                    color = LightColor(275, 100), supportsColor = true,
+                ),
                 SmartDevice("outlet_quarto", "Quarto", "Tomada da secretária", DeviceType.OUTLET, false, null, null),
             )
     }

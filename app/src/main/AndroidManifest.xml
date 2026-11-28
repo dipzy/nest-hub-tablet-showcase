@@ -16,6 +16,12 @@
         android:name="android.hardware.touchscreen"
         android:required="true" />
 
+    <!-- Google Home APIs: a app precisa de falar com os Google Play services (Android 11+). -->
+    <queries>
+        <package android:name="com.google.android.gms" />
+        <package android:name="com.android.vending" />
+    </queries>
+
     <application
         android:name=".NestHubApplication"
         android:allowBackup="true"
@@ -77,6 +83,17 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+        <!-- Pede ao Play services o módulo «home» (Google Home APIs). -->
+        <service
+            android:name="com.google.android.gms.metadata.ModuleDependencies"
+            android:enabled="false"
+            android:exported="false"
+            tools:ignore="MissingClass">
+            <intent-filter>
+                <action android:name="com.google.android.gms.metadata.MODULE_DEPENDENCIES" />
+            </intent-filter>
+            <meta-data android:name="home:0:preferred" android:value="" />
         </service>
     </application>
 </manifest>

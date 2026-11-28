@@ -1,8 +1,12 @@
 package pt.nesthub.tablet.ui.dashboard.tabs.home
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import pt.nesthub.tablet.domain.model.DeviceType
+import pt.nesthub.tablet.domain.model.LightColor
 import pt.nesthub.tablet.domain.model.SmartDevice
 
 class HomeTileLogicTest {
@@ -67,5 +71,32 @@ class HomeTileLogicTest {
                 device("4", type = DeviceType.COVER, isOn = true),
             )
         assertEquals(listOf("1", "3"), HomeTileLogic.onesToSwitchOff(all).map { it.id })
+    }
+
+    @Test
+    fun `paleta so aparece em luz de cor ligada`() {
+        val led = device("led", name = "Fita LED", isOn = true).copy(supportsColor = true)
+        assertTrue(HomeTileLogic.showsPalette(led))
+        assertFalse(HomeTileLogic.showsPalette(led.copy(isOn = false)))
+        assertFalse(HomeTileLogic.showsPalette(led.copy(supportsColor = false)))
+        assertFalse(HomeTileLogic.showsPalette(led.copy(type = DeviceType.OUTLET)))
+    }
+
+    @Test
+    fun `cor atual marca a cor da paleta mais proxima`() {
+        assertEquals("Azul", HomeTileLogic.selectedChoice(LightColor(231, 100))?.name)
+        assertEquals("Vermelho", HomeTileLogic.selectedChoice(LightColor(358, 99))?.name)
+        assertEquals("Branco", HomeTileLogic.selectedChoice(LightColor(200, 0))?.name)
+        assertNull(HomeTileLogic.selectedChoice(LightColor(150, 100)))
+        assertNull(HomeTileLogic.selectedChoice(null))
+    }
+
+    @Test
+    fun `cores da paleta sao todas diferentes`() {
+        val colors = HomeTileLogic.palette.map { it.color }
+        assertEquals(colors.size, colors.distinct().size)
+        HomeTileLogic.palette.forEach { choice ->
+            assertEquals(choice.name, HomeTileLogic.selectedChoice(choice.color)?.name)
+        }
     }
 }

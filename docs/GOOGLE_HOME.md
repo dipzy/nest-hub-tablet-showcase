@@ -2,7 +2,7 @@
 
 A app usa as **Home APIs da Google para Android** (`play-services-home`). Não precisa de servidor:
 fala diretamente com a casa Google Home da conta que autorizares. Por agora controla **luzes, fitas
-LED e tomadas** (ligar/desligar e brilho).
+LED e tomadas** (ligar/desligar e brilho) e muda a **cor** das luzes RGB que a aceitem (paleta no cartão).
 
 Tudo é gratuito. Para uso pessoal (até 100 utilizadores de teste) não é preciso registar a app na
 Google Home Developer Console.
@@ -68,8 +68,10 @@ Copia a linha `SHA1: XX:XX:...`.
 | O que aparece | O que fazer |
 | --- | --- |
 | «Acesso bloqueado» / erro de OAuth | Confirma o teu email em Utilizadores de teste e que o SHA-1 é o do PC onde geraste o APK. |
+| `isAllowStructureChange` + `structureId` null | Actualiza o código (v1.1.1+): o botão já não usa essa combinação. Faz Pull e volta a compilar. |
 | Ligada, mas sem dispositivos | Volta a ligar e escolhe a casa certa. Só aparecem dispositivos do tipo luz ou tomada. |
 | Um dispositivo não aparece | Alguns dispositivos ligados por «cloud-to-cloud» (apps de outras marcas) podem não estar disponíveis nas Home APIs. Diz qual é para investigarmos. |
+| A paleta de cores não aparece numa fita LED | Só aparece com a luz ligada e se ela aceitar tonalidade/saturação nas Home APIs. Luzes só de branco quente/frio não mostram cores. |
 | Para mudar de casa ou de conta | Toca outra vez em **Ligar à Google Home**. |
 
 Para retirar o acesso: <https://myaccount.google.com/connections>.

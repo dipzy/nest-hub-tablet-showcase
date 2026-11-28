@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import pt.nesthub.tablet.domain.model.HomeBackend
 import pt.nesthub.tablet.domain.model.HomeConnectionState
 import pt.nesthub.tablet.domain.model.HomeScene
+import pt.nesthub.tablet.domain.model.LightColor
 import pt.nesthub.tablet.domain.model.SmartDevice
 
 data class HomeUiState(
@@ -63,6 +64,10 @@ class HomeViewModel(private val binder: HomeUiBinder) : ViewModel() {
 
     fun setBrightness(id: String, value: Int) {
         viewModelScope.launch { binder.setBrightness(id, value) }
+    }
+
+    fun setColor(id: String, color: LightColor) {
+        viewModelScope.launch { binder.setColor(id, color) }
     }
 
     fun setTemp(id: String, temp: Float) {

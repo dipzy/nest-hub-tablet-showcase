@@ -92,7 +92,14 @@ data class SmartDevice(
     val targetTempC: Float?,
     val coverPosition: Int? = null,
     val cameraSnapshotPath: String? = null,
+    /** Cor atual de uma luz RGB (fita LED, lâmpada de cor). Nula se não se souber ou não tiver cor. */
+    val color: LightColor? = null,
+    /** A luz aceita mudar de cor (tonalidade e saturação). */
+    val supportsColor: Boolean = false,
 )
+
+/** Cor de uma luz: tonalidade 0–359 graus e saturação 0–100 % (0 = branco). */
+data class LightColor(val hue: Int, val saturation: Int)
 
 data class HomeScene(
     val id: String,

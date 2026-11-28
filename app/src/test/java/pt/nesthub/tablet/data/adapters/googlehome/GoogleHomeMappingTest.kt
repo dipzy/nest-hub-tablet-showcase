@@ -2,8 +2,10 @@ package pt.nesthub.tablet.data.adapters.googlehome
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import pt.nesthub.tablet.domain.model.DeviceType
+import pt.nesthub.tablet.domain.model.LightColor
 
 class GoogleHomeMappingTest {
     @Test
@@ -42,5 +44,34 @@ class GoogleHomeMappingTest {
         assertEquals("Sala", GoogleHomeMapping.roomName(" Sala "))
         assertEquals(GoogleHomeMapping.NO_ROOM, GoogleHomeMapping.roomName(null))
         assertEquals(GoogleHomeMapping.NO_ROOM, GoogleHomeMapping.roomName("  "))
+    }
+
+    @Test
+    fun `cor em graus passa a Matter e volta`() {
+        assertEquals(0, GoogleHomeMapping.hueToMatter(0))
+        assertEquals(127, GoogleHomeMapping.hueToMatter(180))
+        assertEquals(0, GoogleHomeMapping.hueToMatter(360))
+        assertEquals(GoogleHomeMapping.hueToMatter(350), GoogleHomeMapping.hueToMatter(-10))
+        for (degrees in listOf(0, 25, 50, 120, 190, 230, 275, 320)) {
+            val back = GoogleHomeMapping.matterToHue(GoogleHomeMapping.hueToMatter(degrees))
+            assertTrue("$degrees voltou como $back", kotlin.math.abs(back - degrees) <= 1)
+        }
+    }
+
+    @Test
+    fun `saturacao em percentagem passa a Matter e volta`() {
+        assertEquals(0, GoogleHomeMapping.saturationToMatter(0))
+        assertEquals(254, GoogleHomeMapping.saturationToMatter(100))
+        assertEquals(254, GoogleHomeMapping.saturationToMatter(150))
+        for (percent in 0..100) {
+            assertEquals(percent, GoogleHomeMapping.matterToSaturation(GoogleHomeMapping.saturationToMatter(percent)))
+        }
+    }
+
+    @Test
+    fun `cor so existe com tonalidade e saturacao`() {
+        assertEquals(LightColor(180, 100), GoogleHomeMapping.colorOf(127, 254))
+        assertNull(GoogleHomeMapping.colorOf(null, 254))
+        assertNull(GoogleHomeMapping.colorOf(127, null))
     }
 }

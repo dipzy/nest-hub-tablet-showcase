@@ -11,3 +11,10 @@
 *.apk
 *.ap_
 *.aab
+
+# Google Home SDK (ZIP manual) — nunca commitar
+third_party/home-sdk-maven/com/
+
+# Chave de assinatura local (SHA-1 registado no Google Cloud) — nunca commitar
+keystore/
+*.jks

@@ -3,9 +3,13 @@ package pt.nesthub.tablet.ui.dashboard.tabs.home
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,10 +41,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import pt.nesthub.tablet.domain.model.DeviceType
+import pt.nesthub.tablet.domain.model.LightColor
 import pt.nesthub.tablet.domain.model.SmartDevice
 
 /** Cores «acesas»: âmbar para luzes e LEDs, verde-água para tomadas. Iguais no tema claro e escuro. */
@@ -51,24 +58,35 @@ private val OnContent = Color(0xFF1F1A10)
 
 val TileWidth = 228.dp
 
+/** Cor de ecrã de uma cor de luz, viva (amostra) ou suave (fundo do cartão, para o texto se ler). */
+private fun LightColor.toUiColor(soft: Boolean = false): Color =
+    Color.hsv(
+        hue = hue.coerceIn(0, 359).toFloat(),
+        saturation = (saturation.coerceIn(0, 100) / 100f) * (if (soft) 0.55f else 1f),
+        value = 1f,
+    )
+
 /**
  * Cartão grande de uma luz, fita LED ou tomada, ao estilo Nest Hub: tocar liga/desliga,
  * e quando uma luz está ligada aparece o brilho. O brilho só é enviado quando se larga o dedo.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DeviceTile(
     device: SmartDevice,
     onToggle: (Boolean) -> Unit,
     onBrightness: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onColor: (LightColor) -> Unit = {},
 ) {
     val kind = HomeTileLogic.kindOf(device)
+    val lightColor = device.color?.takeIf { device.supportsColor }
     val accent =
-        when (kind) {
-            TileKind.LIGHT -> LightOn
-            TileKind.LED -> LedOn
-            TileKind.OUTLET -> OutletOn
+        when {
+            lightColor != null -> lightColor.toUiColor(soft = true)
+            kind == TileKind.LIGHT -> LightOn
+            kind == TileKind.LED -> LedOn
+            else -> OutletOn
         }
     val container by animateColorAsState(
         targetValue = if (device.isOn) accent else MaterialTheme.colorScheme.surfaceVariant,
@@ -131,6 +149,31 @@ fun DeviceTile(
                         ),
                     modifier = Modifier.fillMaxWidth().height(36.dp),
                 )
+            }
+            if (HomeTileLogic.showsPalette(device)) {
+                val selected = HomeTileLogic.selectedChoice(device.color)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    HomeTileLogic.palette.forEach { choice ->
+                        val isSelected = choice == selected
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(choice.color.toUiColor())
+                                    .border(
+                                        width = if (isSelected) 3.dp else 1.dp,
+                                        color = if (isSelected) OnContent else OnContent.copy(alpha = 0.25f),
+                                        shape = CircleShape,
+                                    )
+                                    .clickable { onColor(choice.color) }
+                                    .semantics { contentDescription = choice.name },
+                        )
+                    }
+                }
             }
         }
     }

@@ -3,9 +3,7 @@ package pt.nesthub.tablet.data.adapters.googlehome
 import android.content.Context
 import android.util.Log
 import androidx.activity.ComponentActivity
-import com.google.home.ConsentScreenOptions
 import com.google.home.FactoryRegistry
-import com.google.home.ForcePermissionFlow
 import com.google.home.Home
 import com.google.home.HomeClient
 import com.google.home.HomeConfig
@@ -13,6 +11,8 @@ import com.google.home.HomeDevice
 import com.google.home.PermissionsResultStatus
 import com.google.home.PermissionsState
 import com.google.home.Room
+import com.google.home.matter.standard.ColorControl
+import com.google.home.matter.standard.ColorControlTrait
 import com.google.home.matter.standard.ColorTemperatureLightDevice
 import com.google.home.matter.standard.DimmableLightDevice
 import com.google.home.matter.standard.ExtendedColorLightDevice
@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import pt.nesthub.tablet.domain.model.HomeConnectionState
+import pt.nesthub.tablet.domain.model.LightColor
 import pt.nesthub.tablet.domain.model.SmartDevice
 import pt.nesthub.tablet.domain.ports.HomeAutomationPort
 
@@ -59,7 +60,7 @@ class GoogleHomeAutomationAdapter(private val appContext: Context) : HomeAutomat
                     ExtendedColorLightDevice,
                     OnOffPluginUnitDevice,
                 ),
-            traits = listOf(OnOff, LevelControl),
+            traits = listOf(OnOff, LevelControl, ColorControl),
         )
 
     /** Uma só instância por processo, como pede a documentação da Google. */
@@ -79,6 +80,7 @@ class GoogleHomeAutomationAdapter(private val appContext: Context) : HomeAutomat
     private val snapshot = ConcurrentHashMap<String, SmartDevice>()
     private val onOffTraits = ConcurrentHashMap<String, OnOff>()
     private val levelTraits = ConcurrentHashMap<String, LevelControl>()
+    private val colorTraits = ConcurrentHashMap<String, ColorControl>()
 
     /** Tem de ser chamado no `onCreate` da Activity, antes de ela arrancar. */
     fun registerActivity(activity: ComponentActivity) {
@@ -89,17 +91,8 @@ class GoogleHomeAutomationAdapter(private val appContext: Context) : HomeAutomat
     /** Abre o ecrã da Google para escolher a conta e a casa. Devolve uma frase para mostrar. */
     suspend fun requestAccess(): String =
         try {
-            // Mesma forma que a app de exemplo oficial da Google (play-services-home 17.1.0).
-            val result =
-                client.requestPermissions(
-                    ForcePermissionFlow.FORCE_LAUNCH,
-                    consentScreenOptions =
-                        ConsentScreenOptions(
-                            structureId = null,
-                            allowedStructureIds = emptyList(),
-                            isAllowStructureChange = true,
-                        ),
-                )
+            // Como a app de exemplo Google: ecrã de escolha de conta/casa (sem ConsentScreenOptions inválido).
+            val result = client.requestPermissions(forceLaunch = true)
             when (result.status) {
                 PermissionsResultStatus.SUCCESS -> "Google Home ligada."
                 PermissionsResultStatus.CANCELLED -> "Ligação cancelada."
@@ -185,6 +178,8 @@ class GoogleHomeAutomationAdapter(private val appContext: Context) : HomeAutomat
                     isOn = previous?.isOn ?: false,
                     brightness = previous?.brightness,
                     targetTempC = null,
+                    color = previous?.color,
+                    supportsColor = previous?.supportsColor ?: false,
                 )
             if (deviceJobs[id] == null) deviceJobs[id] = scope.launch { watchDevice(id, device) }
         }
@@ -192,6 +187,7 @@ class GoogleHomeAutomationAdapter(private val appContext: Context) : HomeAutomat
             snapshot.remove(gone)
             onOffTraits.remove(gone)
             levelTraits.remove(gone)
+            colorTraits.remove(gone)
             deviceJobs.remove(gone)?.cancel()
         }
         publish()
@@ -204,13 +200,25 @@ class GoogleHomeAutomationAdapter(private val appContext: Context) : HomeAutomat
                 val traits = types.flatMap { it.traits() }
                 val onOff = traits.filterIsInstance<OnOff>().firstOrNull()
                 val level = traits.filterIsInstance<LevelControl>().firstOrNull()
+                val color = traits.filterIsInstance<ColorControl>().firstOrNull()
                 if (onOff != null) onOffTraits[id] = onOff else onOffTraits.remove(id)
                 if (level != null) levelTraits[id] = level else levelTraits.remove(id)
+                // Só conta como luz de cor se aceitar tonalidade/saturação (não só branco quente/frio).
+                val hasHueSaturation = color != null && color.colorCapabilities?.hueSaturation != false
+                if (hasHueSaturation && color != null) colorTraits[id] = color else colorTraits.remove(id)
                 snapshot[id]?.let { current ->
                     snapshot[id] =
                         current.copy(
                             isOn = onOff?.onOff == true,
                             brightness = GoogleHomeMapping.levelToPercent(level?.currentLevel?.toInt()),
+                            supportsColor = hasHueSaturation,
+                            color =
+                                if (hasHueSaturation) {
+                                    GoogleHomeMapping.colorOf(color?.currentHue?.toInt(), color?.currentSaturation?.toInt())
+                                        ?: current.color
+                                } else {
+                                    null
+                                },
                         )
                 }
                 publish()
@@ -235,6 +243,22 @@ class GoogleHomeAutomationAdapter(private val appContext: Context) : HomeAutomat
                 transitionTime = null,
                 optionsMask = LevelControlTrait.OptionsBitmap(),
                 optionsOverride = LevelControlTrait.OptionsBitmap(),
+            )
+        }
+    }
+
+    override suspend fun setColor(entityId: String, color: LightColor) {
+        val trait = colorTraits[entityId] ?: return report("Esta luz não muda de cor.")
+        val wasOff = snapshot[entityId]?.isOn == false
+        updateLocal(entityId) { it.copy(isOn = true, color = color) }
+        runCommand {
+            if (wasOff) onOffTraits[entityId]?.on()
+            trait.moveToHueAndSaturation(
+                GoogleHomeMapping.hueToMatter(color.hue).toUByte(),
+                GoogleHomeMapping.saturationToMatter(color.saturation).toUByte(),
+                COLOR_TRANSITION.toUShort(),
+                ColorControlTrait.OptionsBitmap(),
+                ColorControlTrait.OptionsBitmap(),
             )
         }
     }
@@ -273,11 +297,14 @@ class GoogleHomeAutomationAdapter(private val appContext: Context) : HomeAutomat
         snapshot.clear()
         onOffTraits.clear()
         levelTraits.clear()
+        colorTraits.clear()
         _devices.value = emptyList()
     }
 
     private companion object {
         const val TAG = "GoogleHome"
+        /** Transição da cor em décimas de segundo (0,4 s). */
+        const val COLOR_TRANSITION = 4
         const val UNSUPPORTED = "Por agora a Google Home só controla luzes e tomadas nesta app."
     }
 }

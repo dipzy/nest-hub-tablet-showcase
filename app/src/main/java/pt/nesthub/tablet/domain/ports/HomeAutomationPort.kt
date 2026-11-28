@@ -2,6 +2,7 @@ package pt.nesthub.tablet.domain.ports
 
 import kotlinx.coroutines.flow.StateFlow
 import pt.nesthub.tablet.domain.model.HomeConnectionState
+import pt.nesthub.tablet.domain.model.LightColor
 import pt.nesthub.tablet.domain.model.SmartDevice
 
 interface HomeAutomationPort {
@@ -15,6 +16,10 @@ interface HomeAutomationPort {
 
     suspend fun setPower(entityId: String, on: Boolean)
     suspend fun setBrightness(entityId: String, brightness: Int)
+
+    /** Muda a cor de uma luz RGB. Por omissão não faz nada (fontes sem suporte de cor). */
+    suspend fun setColor(entityId: String, color: LightColor) {}
+
     suspend fun setTargetTemp(entityId: String, tempC: Float)
     suspend fun setCoverPosition(entityId: String, position: Int)
     suspend fun openCover(entityId: String)

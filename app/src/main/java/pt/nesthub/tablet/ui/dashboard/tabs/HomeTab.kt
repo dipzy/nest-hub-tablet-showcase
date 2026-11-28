@@ -152,6 +152,10 @@ fun HomeTab(
                                     homeViewModel.setBrightness(device.id, value)
                                     hubViewModel.onUserInteraction()
                                 },
+                                onColor = { color ->
+                                    homeViewModel.setColor(device.id, color)
+                                    hubViewModel.onUserInteraction()
+                                },
                             )
                         }
                     }
